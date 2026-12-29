@@ -1,0 +1,368 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EventHub - Participant Registration</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            padding: 22px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h2 {
+            margin: 0;
+        }
+
+        header a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .container {
+            max-width: 520px;
+            margin: 55px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 14px;
+            box-shadow: 0 5px 25px #00000012;
+        }
+
+        h1 {
+            text-align: center;
+            color: #172554;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #64748b;
+            margin-bottom: 28px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin: 18px 0 8px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+
+        input:focus, select:focus {
+            outline: 2px solid #3b82f6;
+            border-color: #3b82f6;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 25px;
+            border: none;
+            border-radius: 7px;
+            background: #2563eb;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        #message {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 7px;
+            display: none;
+            line-height: 1.5;
+        }
+
+        .success {
+            display: block !important;
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .error {
+            display: block !important;
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .info {
+            color: #64748b;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        footer {
+            text-align: center;
+            color: #64748b;
+            padding: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>EventHub</h2>
+    <a href="/">Home</a>
+</header>
+
+<div class="container">
+
+    <h1>Participant Registration</h1>
+
+    <p class="subtitle">
+        Register for your favourite upcoming event.
+    </p>
+
+    <form id="registrationForm">
+
+        <label for="eventId">Select Event</label>
+
+        <select id="eventId" required>
+            <option value="">Loading events...</option>
+        </select>
+
+        <p class="info" id="seatInfo">
+            Select an event to see available seats.
+        </p>
+
+        <label for="participantName">Participant Name</label>
+
+        <input
+            type="text"
+            id="participantName"
+            placeholder="Enter your full name"
+            required
+            maxlength="100"
+        >
+
+        <label for="email">Email Address</label>
+
+        <input
+            type="email"
+            id="email"
+            placeholder="Enter your email address"
+            required
+            maxlength="150"
+        >
+
+        <button type="submit" id="registerButton">
+            Register Now
+        </button>
+
+    </form>
+
+    <div id="message" role="status"></div>
+
+</div>
+
+<footer>
+    © 2026 EventHub. All Rights Reserved.
+</footer>
+
+<script>
+
+    const eventSelect = document.getElementById("eventId");
+    const seatInfo = document.getElementById("seatInfo");
+    const form = document.getElementById("registrationForm");
+    const message = document.getElementById("message");
+    const registerButton = document.getElementById("registerButton");
+
+    let events = [];
+
+    function showMessage(text, type) {
+        message.textContent = text;
+        message.className = type;
+    }
+
+    async function loadEvents() {
+
+        eventSelect.innerHTML =
+            '<option value="">Loading events...</option>';
+
+        try {
+
+            const response = await fetch("/api/events");
+
+            if (!response.ok) {
+                throw new Error("Unable to load events.");
+            }
+
+            events = await response.json();
+
+            eventSelect.innerHTML =
+                '<option value="">-- Select an Event --</option>';
+
+            const availableEvents = events.filter(event =>
+                event.status === "UPCOMING" &&
+                Number(event.availableSeats) > 0
+            );
+
+            availableEvents.forEach(event => {
+
+                const option = document.createElement("option");
+
+                option.value = event.id;
+
+                option.textContent =
+                    `${event.eventName} - ${event.availableSeats} seats available`;
+
+                eventSelect.appendChild(option);
+
+            });
+
+            if (availableEvents.length === 0) {
+                eventSelect.innerHTML =
+                    '<option value="">No available events</option>';
+            }
+
+        } catch (error) {
+
+            eventSelect.innerHTML =
+                '<option value="">Unable to load events</option>';
+
+            showMessage(error.message, "error");
+        }
+    }
+
+    eventSelect.addEventListener("change", function () {
+
+        const selectedEvent = events.find(
+            event => String(event.id) === eventSelect.value
+        );
+
+        if (selectedEvent) {
+
+            seatInfo.textContent =
+                "Available seats: " + selectedEvent.availableSeats;
+
+        } else {
+
+            seatInfo.textContent =
+                "Select an event to see available seats.";
+
+        }
+    });
+
+    form.addEventListener("submit", async function (e) {
+
+        e.preventDefault();
+
+        message.className = "";
+        message.textContent = "";
+
+        const eventId = eventSelect.value;
+        const participantName =
+            document.getElementById("participantName").value.trim();
+
+        const email =
+            document.getElementById("email").value.trim();
+
+        if (!eventId) {
+            showMessage("Please select an event.", "error");
+            return;
+        }
+
+        if (!participantName || !email) {
+            showMessage("Please enter your name and email.", "error");
+            return;
+        }
+
+        registerButton.disabled = true;
+        registerButton.textContent = "Registering...";
+
+        try {
+
+            const response = await fetch(
+                `/api/registrations/${eventId}`,
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        participantName: participantName,
+                        email: email
+                    })
+                }
+            );
+
+            const result = await response.json().catch(() => null);
+
+            if (!response.ok) {
+
+                const errorText =
+                    result?.message ||
+                    result?.error ||
+                    "Registration failed. Please try again.";
+
+                throw new Error(errorText);
+            }
+
+            showMessage(
+                "Registration successful! Your Registration ID is: " +
+                result.id +
+                ". Please check your email for confirmation.",
+                "success"
+            );
+
+            form.reset();
+
+            await loadEvents();
+
+            seatInfo.textContent =
+                "Select an event to see available seats.";
+
+        } catch (error) {
+
+            showMessage(error.message, "error");
+
+        } finally {
+
+            registerButton.disabled = false;
+            registerButton.textContent = "Register Now";
+
+        }
+
+    });
+
+    loadEvents();
+
+</script>
+
+</body>
+</html>

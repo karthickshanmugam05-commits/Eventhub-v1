@@ -1,0 +1,11 @@
+
+target/
+.mvn/wrapper/maven-wrapper.jar
+*.log
+compile-log.txt
+event-error.txt
+startup-log.txt
+.env
+.idea/
+.vscode/
+*.iml
